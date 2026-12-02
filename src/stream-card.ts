@@ -38,7 +38,7 @@ export class StreamCard {
 	readonly observed: AccountSet;
 
 	private constructor(
-		private readonly primary: Account,
+		readonly primary: Account,
 		observed: Iterable<Account>,
 		readonly expectedSize: number,
 		readonly target: BadgeTarget

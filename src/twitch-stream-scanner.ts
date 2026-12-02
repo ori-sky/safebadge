@@ -22,6 +22,8 @@ const FEATURED_ITEM_SELECTOR              = '[data-a-target=\'front-page-carouse
 const CAROUSEL_NAME_SELECTOR              = '[data-a-target=\'carousel-display-name\']';
 
 export class TwitchStreamScanner {
+	private readonly sidebarBadgeGroups = new WeakMap<HTMLElement, { signature: string; group: Group }>();
+
 	constructor(private readonly badges: BadgeManager) {}
 
 	scan(): void {
@@ -199,16 +201,40 @@ export class TwitchStreamScanner {
 			if(card) {
 				cards.push(card);
 			} else {
+				this.sidebarBadgeGroups.delete(link);
 				this.badges.clear(link);
 			}
 		}
 
 		const groups = StreamCard.resolveGroups(cards, sidebarParticipants);
 		for(const [card, group] of groups) {
-			void this.badges.update(group, card.target);
+			const badgeGroup = source === 'sidebar'
+				? this.sidebarBadgeGroup(card, group, sidebarParticipants?.has(card.primary.login) ?? false)
+				: group;
+			void this.badges.update(badgeGroup, card.target);
 		}
 
 		return groups.values();
+	}
+
+	private sidebarBadgeGroup(card: StreamCard, group: Group, hasTooltip: boolean): Group {
+		const owner = card.target.owner;
+		const signature = `${card.primary.login}:${card.expectedSize}:${card.observed.hash()}`;
+		if(group.expectedSize > 1 && group.tryHash()) {
+			this.sidebarBadgeGroups.set(owner, { signature, group });
+			return group;
+		}
+
+		const previous = this.sidebarBadgeGroups.get(owner);
+		if(
+			!hasTooltip && previous?.signature === signature &&
+			[...group.accounts].every(account => previous.group.accounts.has(account))
+		) {
+			return previous.group;
+		}
+
+		this.sidebarBadgeGroups.delete(owner);
+		return group;
 	}
 
 	private groupForHeader(
