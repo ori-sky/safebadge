@@ -31,7 +31,7 @@ export function showAISummaryPrompt(): void {
 	prompt.setAttribute('aria-label', 'Safe Badge');
 
 	const message = document.createElement('p');
-	message.textContent = 'Safe Badge can disable AI stream summaries the next time Twitch loads.';
+	message.textContent = 'Twitch has added AI stream summaries. Safe Badge can disable these the next time Twitch loads.';
 	prompt.append(message);
 
 	for(const [choice, label, bg] of [
