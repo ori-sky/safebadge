@@ -7,6 +7,8 @@ const SHARED_CHAT_FLYOUT_SELECTOR = [
 	'.side-nav-guest-star-tooltip__body',
 	'[role=\'dialog\'] .guest-list'
 ].join(',');
+const SHARED_VIEWERSHIP_DIALOG_SELECTOR = '[role=\'dialog\']:has(a[href=\'https://help.twitch.tv/s/article/shared-viewership\'])';
+const TOTAL_VIEWERS_SELECTOR = '[data-a-target=\'animated-channel-viewers-count\']';
 const LIVE_INDICATOR_SELECTOR = '.tw-channel-status-indicator';
 const CHAT_USER_CARD_SELECTOR = '#VIEWER_CARD_ID';
 const CHAT_USER_CARD_NAME_SELECTOR = '[data-a-target=\'viewer-card-display-name\']';
@@ -35,6 +37,7 @@ export class TwitchScanner {
 	scan(): void {
 		this.streamScanner.scan();
 		this.scanSharedChatFlyouts();
+		this.scanSharedViewership();
 		this.scanChatUserCards();
 		this.scanSearchTray();
 		this.scanSearchResults();
@@ -104,6 +107,40 @@ export class TwitchScanner {
 					this.badges.clear(statusMount);
 				}
 			}
+		}
+	}
+
+	private scanSharedViewership(): void {
+		for(const dialog of document.querySelectorAll(SHARED_VIEWERSHIP_DIALOG_SELECTOR)) {
+			const rows = dialog.querySelectorAll<HTMLAnchorElement>('a[aria-label][href]');
+			const accounts: Account[] = [];
+
+			for(const row of rows) {
+				const account = Account.fromProfileUrl(row.href);
+				if(account) {
+					accounts.push(account);
+				}
+
+				const liveMount = row.querySelector(LIVE_INDICATOR_SELECTOR)?.parentElement;
+				const target = liveMount
+					? BadgeTarget.live(liveMount, row)
+					: BadgeTarget.compact(row.querySelector<HTMLElement>(':scope > div') ?? row, row);
+				this.updateAccountBadge(row, account, target);
+			}
+
+			const total = dialog.querySelector(TOTAL_VIEWERS_SELECTOR)?.parentElement;
+			if(!total) {
+				continue;
+			}
+			if(rows.length < 2 || accounts.length === 0) {
+				this.badges.clear(total);
+				continue;
+			}
+
+			void this.badges.update(
+				new Group(new AccountSet(accounts), rows.length),
+				BadgeTarget.compact(total)
+			);
 		}
 	}
 
