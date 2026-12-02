@@ -1,7 +1,7 @@
-import { Account } from './account';
+import { Account, AccountSet } from './account';
 import { BadgeManager, BadgeTarget } from './badge';
 import { Group } from './group';
-import { participantCountFromElements, StreamCard } from './stream-card';
+import { participantCountFromElements, StreamCard, type StreamCardSource } from './stream-card';
 
 const COLLAPSED_SIDEBAR_SELECTOR          = '[data-a-target=\'side-nav-bar-collapsed\']';
 const SIDEBAR_CARD_SELECTOR = [
@@ -9,6 +9,7 @@ const SIDEBAR_CARD_SELECTOR = [
 	'a[data-test-selector=\'recommended-channel\'][href]',
 	`${COLLAPSED_SIDEBAR_SELECTOR} a[aria-haspopup='dialog'][href]`
 ].join(',');
+const SIDEBAR_TOOLTIP_SELECTOR            = '.side-nav-guest-star-tooltip__body';
 const SIDEBAR_METADATA_SELECTOR           = '[data-a-target=\'side-nav-card-metadata\']';
 const SIDEBAR_LIVE_STATUS_SELECTOR        = '[data-a-target=\'side-nav-live-status\']';
 const SIDEBAR_NAME_SELECTOR               = '[data-a-target=\'side-nav-title\']';
@@ -31,9 +32,28 @@ export class TwitchStreamScanner {
 	}
 
 	private scanSidebar(): ReadonlySet<Group> {
+		const participantsByChannel = new Map<string, AccountSet>();
+		for(const tooltip of document.querySelectorAll(SIDEBAR_TOOLTIP_SELECTOR)) {
+			if(!tooltip.getClientRects().length || tooltip.closest('[aria-hidden="true"]')) {
+				continue;
+			}
+
+			const participants = Array.from(
+				tooltip.querySelectorAll<HTMLImageElement>('img.tw-image-avatar[alt]'),
+				image => Account.from(image.alt)
+			);
+
+			const primary = participants[0];
+			if(primary && participants.every(account => account !== null)) {
+				participantsByChannel.set(primary.login, new AccountSet(participants));
+			}
+		}
+
 		return new Set(this.scanStreamCards(
 			SIDEBAR_CARD_SELECTOR,
-			link => this.sidebarTarget(link)
+			link => this.sidebarTarget(link),
+			'sidebar',
+			participantsByChannel
 		));
 	}
 
@@ -45,7 +65,8 @@ export class TwitchStreamScanner {
 					PREVIEW_CARD_CHANNEL_SELECTOR
 				)?.parentElement;
 				return mount ? BadgeTarget.compact(mount, link) : null;
-			}
+			},
+			'preview'
 		);
 	}
 
@@ -165,13 +186,15 @@ export class TwitchStreamScanner {
 
 	private scanStreamCards(
 		selector: string,
-		targetFor: (link: HTMLAnchorElement) => BadgeTarget | null
+		targetFor: (link: HTMLAnchorElement) => BadgeTarget | null,
+		source: StreamCardSource,
+		sidebarParticipants?: ReadonlyMap<string, AccountSet>
 	): Iterable<Group> {
 		const cards: StreamCard[] = [];
 
 		for(const link of document.querySelectorAll<HTMLAnchorElement>(selector)) {
 			const target = targetFor(link);
-			const card = target ? StreamCard.from(link, target) : null;
+			const card = target ? StreamCard.from(link, target, source) : null;
 
 			if(card) {
 				cards.push(card);
@@ -180,13 +203,12 @@ export class TwitchStreamScanner {
 			}
 		}
 
-		const resolvedGroups = StreamCard.resolveGroups(cards);
-
-		for(const [card, group] of resolvedGroups) {
+		const groups = StreamCard.resolveGroups(cards, sidebarParticipants);
+		for(const [card, group] of groups) {
 			void this.badges.update(group, card.target);
 		}
 
-		return resolvedGroups.values();
+		return groups.values();
 	}
 
 	private groupForHeader(

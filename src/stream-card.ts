@@ -2,6 +2,8 @@ import { Account, AccountSet } from './account';
 import { BadgeTarget } from './badge';
 import { Group } from './group';
 
+export type StreamCardSource = 'sidebar' | 'preview';
+
 export function participantCountFromElements(
 	elements: Iterable<Element>
 ): number | null {
@@ -18,8 +20,12 @@ export function participantCountFromElements(
 
 function participantCountFromAriaLabel(
 	ariaLabel: string,
+	source: StreamCardSource
 ): number | null {
-	const guests = /\band\s+(\d+)\s+guests?\s+streaming\b/i.exec(ariaLabel)?.[1];
+	const pattern = source === 'sidebar'
+		? /\band\s+(\d+)\s+guests?\b/i
+		: /\band\s+(\d+)\s+guests?\s+streaming\b/i;
+	const guests = pattern.exec(ariaLabel)?.[1];
 	if(!guests) {
 		return null;
 	}
@@ -32,7 +38,7 @@ export class StreamCard {
 	readonly observed: AccountSet;
 
 	private constructor(
-		primary: Account,
+		private readonly primary: Account,
 		observed: Iterable<Account>,
 		readonly expectedSize: number,
 		readonly target: BadgeTarget
@@ -42,7 +48,8 @@ export class StreamCard {
 
 	static from(
 		link: HTMLAnchorElement,
-		target: BadgeTarget
+		target: BadgeTarget,
+		source: StreamCardSource
 	): StreamCard | null {
 		if(target.owner !== link) {
 			return null;
@@ -57,7 +64,7 @@ export class StreamCard {
 		const ariaLabel = link.getAttribute('aria-label');
 		const ariaLabelCount = ariaLabel === null
 			? null
-			: participantCountFromAriaLabel(ariaLabel);
+			: participantCountFromAriaLabel(ariaLabel, source);
 
 		const expectedSize = participantCountFromElements(
 			link.querySelectorAll('p')
@@ -68,7 +75,8 @@ export class StreamCard {
 	}
 
 	static resolveGroups(
-		cards: readonly StreamCard[]
+		cards: readonly StreamCard[],
+		sidebarParticipants?: ReadonlyMap<string, AccountSet>
 	): ReadonlyMap<StreamCard, Group> {
 		const visited = new Set<StreamCard>();
 		const groups = new Map<StreamCard, Group>();
@@ -104,7 +112,11 @@ export class StreamCard {
 			const group = new Group(accounts, card.expectedSize);
 
 			for(const member of component) {
-				groups.set(member, group);
+				const participants = sidebarParticipants?.get(member.primary.login);
+				const matches = participants?.size === member.expectedSize &&
+					member.expectedSize > 1 &&
+					[...member.observed].every(account => participants.has(account));
+				groups.set(member, matches ? new Group(participants, member.expectedSize) : group);
 			}
 		}
 
