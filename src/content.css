@@ -67,6 +67,11 @@
 	width: 16px !important;
 }
 
+.side-nav-guest-star-tooltip__body :has(> .safebadge-safe-badge--live-status, > .safebadge-safe-badge-placeholder) {
+	display: flex;
+	align-items: center;
+}
+
 .safebadge-safe-badge--collapsed-sidebar, .safebadge-safe-badge-placeholder--collapsed-sidebar {
 	margin-inline: 8px 0 !important;
 }

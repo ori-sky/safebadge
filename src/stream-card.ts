@@ -1,6 +1,7 @@
 import { Account, AccountSet } from './account';
 import { BadgeTarget } from './badge';
 import { Group } from './group';
+import { readSidebarRoster } from './sidebar-roster';
 
 export type StreamCardSource = 'sidebar' | 'preview';
 
@@ -112,7 +113,11 @@ export class StreamCard {
 			const group = new Group(accounts, card.expectedSize);
 
 			for(const member of component) {
-				const participants = sidebarParticipants?.get(member.primary.login);
+				const participants = sidebarParticipants?.get(member.primary.login) ?? (
+					sidebarParticipants && group.accounts.size !== member.expectedSize
+						? readSidebarRoster(member.target.owner, member.primary)
+						: undefined
+				);
 				const matches = participants?.size === member.expectedSize &&
 					member.expectedSize > 1 &&
 					[...member.observed].every(account => participants.has(account));

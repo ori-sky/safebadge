@@ -80,9 +80,12 @@ export class TwitchScanner {
 					}
 
 					const statusMount = row.querySelector(LIVE_INDICATOR_SELECTOR)?.parentElement;
+					const trailingMount = nameMount.nextElementSibling;
 					const target = statusMount
 						? BadgeTarget.live(statusMount, row)
-						: BadgeTarget.compact(nameMount, row);
+						: trailingMount instanceof HTMLElement
+							? BadgeTarget.status(trailingMount, row)
+							: BadgeTarget.compact(nameMount, row);
 					this.updateAccountBadge(row, Account.from(avatar.alt), target);
 				}
 				continue;

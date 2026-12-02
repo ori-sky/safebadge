@@ -22,6 +22,7 @@ enum BadgeMode {
 	Compact,
 	Live,
 	Offline,
+	Status,
 	Collapsed
 }
 
@@ -45,6 +46,10 @@ export class BadgeTarget {
 
 	static live(mount: HTMLElement, owner: HTMLElement): BadgeTarget {
 		return new BadgeTarget(mount, owner, BadgeMode.Live);
+	}
+
+	static status(mount: HTMLElement, owner: HTMLElement): BadgeTarget {
+		return new BadgeTarget(mount, owner, BadgeMode.Status);
 	}
 
 	static offline(
@@ -254,7 +259,7 @@ export class BadgeManager {
 		);
 		badge.classList.toggle(
 			`${BADGE_CLASS}--live-status`,
-			target.mode === BadgeMode.Live || target.mode === BadgeMode.Offline
+			target.mode === BadgeMode.Live || target.mode === BadgeMode.Offline || target.mode === BadgeMode.Status
 		);
 		badge.classList.toggle(
 			`${BADGE_CLASS}--collapsed-sidebar`,

@@ -3,6 +3,9 @@
 // so that it never makes the request in the first place.
 
 import { getAISummaryPreference } from './ai-summary';
+import { exposeSidebarRoster } from './sidebar-roster';
+
+exposeSidebarRoster();
 
 interface EppoConfig {
 	flags?: Record<string, { enabled: boolean }>;
