@@ -75,6 +75,48 @@
 	display: none !important;
 }
 
+.safebadge-ai-summary-prompt {
+	position: fixed;
+	inset-inline-start: 12px;
+	inset-block-end: 12px;
+	z-index: 69420;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	box-sizing: border-box;
+	width: max-content;
+	max-width: calc(100% - 24px);
+	padding: 10px 12px;
+	border: 1px solid #53535f;
+	border-radius: 6px;
+	background: #18181b;
+	color: #efeff1;
+	font-size: 14px;
+}
+
+.safebadge-ai-summary-prompt p {
+	width: 100%;
+	margin: 0;
+}
+
+.safebadge-ai-summary-prompt button {
+	padding: 4px 8px;
+	border: 1px solid #767685;
+	border-radius: 4px;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.safebadge-ai-summary-prompt button:focus-visible {
+	outline: 2px solid #bf94ff;
+	outline-offset: 2px;
+}
+
+.safebadge-ai-summary-prompt button:hover {
+	text-decoration: underline;
+}
+
 [aria-haspopup='grid'] > div:has([data-a-target='nav-search-tray']) {
 	width: calc(100% + 24px) !important;
 }

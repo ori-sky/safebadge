@@ -65,31 +65,31 @@ if (compilation.status !== 0) {
 const bundleResult = await buildBundle({
 	bundle: true,
 	charset: 'utf8',
-	entryPoints: [path.join(sourceRoot, 'content.ts')],
+	entryPoints: [
+		path.join(sourceRoot, 'content.ts'),
+		path.join(sourceRoot, 'ai-summary-fetch.ts'),
+	],
 	format: 'iife',
 	legalComments: 'none',
+	outdir: outputRoot,
 	platform: 'browser',
 	target: ['chrome144', 'edge144', 'firefox140'],
 	treeShaking: true,
 	write: false,
 });
-const bundle = bundleResult.outputFiles[0];
-
-if (!bundle) {
-	throw new Error('Extension bundling produced no output.');
-}
-
-const bundledSource = bundle.text
-	.replace(
-		/^[\t ]*\/\/ (?:src|node_modules)\/.*(?:\r?\n|$)/gm,
-		'',
-	)
-	.replaceAll('/* @__PURE__ */ ', '');
+const bundledScripts = bundleResult.outputFiles.map(bundle => ({
+	name: path.basename(bundle.path),
+	source: bundle.text
+		.replace(/^[\t ]*\/\/ (?:src|node_modules)\/.*(?:\r?\n|$)/gm, '')
+		.replaceAll('/* @__PURE__ */ ', ''),
+}));
 
 for (const [browser, manifest] of Object.entries(browserManifests)) {
 	const browserRoot = path.join(outputRoot, browser);
 	await mkdir(browserRoot, { recursive: true });
-	await writeFile(path.join(browserRoot, 'content.js'), bundledSource);
+	for (const { name, source } of bundledScripts) {
+		await writeFile(path.join(browserRoot, name), source);
+	}
 	await cp(
 		path.join(sourceRoot, 'content.css'),
 		path.join(browserRoot, 'content.css'),

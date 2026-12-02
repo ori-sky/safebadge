@@ -1,3 +1,8 @@
+import {
+	getAISummaryPreference,
+	removeAISummaries,
+	showAISummaryPrompt
+} from './ai-summary';
 import { BadgeManager } from './badge';
 import { LocalEvidence } from './local-evidence';
 import { RaidScanner } from './raid-scanner';
@@ -16,9 +21,11 @@ const OBSERVED_ATTRIBUTES = [
 ];
 
 class ContentScript {
+	private readonly isDashboard = window.location.hostname === DASHBOARD_HOST;
+	private readonly hideAISummaries = !this.isDashboard && getAISummaryPreference() === 'hide';
 	private readonly safety = new SafetyService(() => this.scheduleScan());
 	private readonly badges = new BadgeManager(this.safety);
-	private readonly scanner = window.location.hostname === DASHBOARD_HOST
+	private readonly scanner = this.isDashboard
 		? new RaidScanner(this.badges)
 		: new TwitchScanner(this.badges);
 	private readonly observer = new MutationObserver(
@@ -28,6 +35,9 @@ class ContentScript {
 	private stopped = false;
 
 	start(): void {
+		if(!this.isDashboard) {
+			showAISummaryPrompt();
+		}
 		this.scheduleScan();
 		this.observer.observe(document.documentElement, {
 			attributes: true,
@@ -61,6 +71,9 @@ class ContentScript {
 			return;
 		}
 
+		if(this.hideAISummaries) {
+			removeAISummaries();
+		}
 		this.badges.setEvidence(LocalEvidence.from(document));
 
 		this.scanner.scan();
