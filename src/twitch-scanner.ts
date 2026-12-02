@@ -3,8 +3,10 @@ import { BadgeManager, BadgeTarget } from './badge';
 import { Group } from './group';
 import { TwitchStreamScanner } from './twitch-stream-scanner';
 
+const SIDEBAR_FLYOUT_SELECTOR = '.side-nav-guest-star-tooltip__body';
+const SIDEBAR_FLYOUT_AVATAR_SELECTOR = '.tw-avatar > img[alt]';
 const SHARED_CHAT_FLYOUT_SELECTOR = [
-	'.side-nav-guest-star-tooltip__body',
+	SIDEBAR_FLYOUT_SELECTOR,
 	'[role=\'dialog\'] .guest-list'
 ].join(',');
 const SHARED_VIEWERSHIP_DIALOG_SELECTOR = '[role=\'dialog\']:has(a[href=\'https://help.twitch.tv/s/article/shared-viewership\'])';
@@ -64,6 +66,28 @@ export class TwitchScanner {
 		for(const flyout of document.querySelectorAll<HTMLElement>(
 			SHARED_CHAT_FLYOUT_SELECTOR
 		)) {
+			if(flyout.matches(SIDEBAR_FLYOUT_SELECTOR)) {
+				for(const avatar of flyout.querySelectorAll<HTMLImageElement>(
+					SIDEBAR_FLYOUT_AVATAR_SELECTOR
+				)) {
+					const nameMount = avatar.parentElement?.parentElement;
+					const row = nameMount?.parentElement;
+					if(
+						!nameMount || !row || row === flyout ||
+						row.querySelectorAll(SIDEBAR_FLYOUT_AVATAR_SELECTOR).length !== 1
+					) {
+						continue;
+					}
+
+					const statusMount = row.querySelector(LIVE_INDICATOR_SELECTOR)?.parentElement;
+					const target = statusMount
+						? BadgeTarget.live(statusMount, row)
+						: BadgeTarget.compact(nameMount, row);
+					this.updateAccountBadge(row, Account.from(avatar.alt), target);
+				}
+				continue;
+			}
+
 			for(const liveIndicator of flyout.querySelectorAll<HTMLElement>(
 				LIVE_INDICATOR_SELECTOR
 			)) {
